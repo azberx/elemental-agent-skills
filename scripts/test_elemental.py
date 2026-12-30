@@ -231,14 +231,14 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("errors name the note's real path", "research/20" in r.stdout
            and "docs/research" not in r.stdout, r.stdout)
 
-# 9. install.sh ships the checker with each skill and refuses bad arguments.
+# 9. install.sh ships the checker with each core skill and refuses bad arguments.
 INSTALL = ROOT / "scripts" / "install.sh"
 with tempfile.TemporaryDirectory() as tmp:
     tmp = pathlib.Path(tmp)
     r = subprocess.run(["bash", str(INSTALL), "claude", "--project", str(tmp)],
                        capture_output=True, text=True)
     copies = sorted(tmp.glob(".claude/skills/*/scripts/elemental.py"))
-    expect("install copies elemental.py into every skill",
+    expect("install copies elemental.py into the three core skills",
            r.returncode == 0 and len(copies) == 3
            and all(c.read_bytes() == CLI.read_bytes() for c in copies),
            r.stdout + r.stderr)
@@ -412,4 +412,5 @@ print()
 if failures:
     print(f"{len(failures)} failure(s): {failures}")
     sys.exit(1)
+subprocess.run([sys.executable, "-B", str(ROOT / "scripts/test_flow.py")], check=True)
 print("All tests passed.")

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Paseo Flow"
+  short_description: "手动开启本次任务的编码分工、并发判断与关键节点复核"
+  default_prompt: "请用 $paseo-flow 处理本次任务，只有确实能节省时间时才并发。"
+policy:
+  allow_implicit_invocation: false

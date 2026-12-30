@@ -9,7 +9,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 errors = []
 
 skills = sorted(root.glob("skills/*/SKILL.md"))
-expected = {"design-principles", "project-goals", "empirical-research"}
+expected = {"design-principles", "project-goals", "empirical-research", "paseo-flow"}
 actual = {path.parent.name for path in skills}
 if actual != expected:
     errors.append(f"Expected {sorted(expected)}, found {sorted(actual)}")

@@ -30,7 +30,7 @@
 
 - **Metric:** Number of skills in `skills/`; total lines across SKILL.md files
 - **Baseline:** 3 skills, 351 lines (measured 2026-12-28)
-- **Target:** Still 3 skills at day 90; SKILL.md total under 600 lines
+- **Target:** Three portable skills and one manual Paseo skill, under 600 SKILL.md lines in total
 - **Guardrail:** Every added line cites the failure it prevents (P5)
 - **Method:** `tools/elemental.py audit .`
 

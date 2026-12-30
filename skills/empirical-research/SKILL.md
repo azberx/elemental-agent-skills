@@ -25,20 +25,9 @@ installed skill, substituting the IDs that apply. Reading the files works too.
 
 ## Match the work to the risk
 
-- **Small proposal.** One decisive check and a paragraph suffice.
-- **Uncertain outcome.** One agent can plan and run the cheapest test.
-  Record the decision once. An existing spec can link to that note.
-- **Independent parts.** When delegation is available and authorized, split
-  only work that benefits from parallelism. Give each writer exclusive paths,
-  the applicable P/G IDs, the check to run and the evidence to return. One
-  owner combines the results and records the verdict. Workers stay in scope
-  and return findings directly without starting another round of delegation.
-
-On Paseo, use `list_profiles` before delegating. Match the work to the
-configured profiles, e.g. Planning for read-only diagnosis and Execution
-for a spike. Pass the selected profile settings to `create_agent`. Keep
-the work local when one agent suffices. Follow project and host rules
-for required approvals and verification.
+For a small proposal, one decisive check and a paragraph suffice. For a
+larger experiment, set a time budget first and share the evidence through
+the existing task or spec. The research process works with a single agent.
 
 ## Review a decision only when it matters
 
@@ -50,11 +39,9 @@ Use an existing host or human review when it answers the question. Reopen
 it only if new evidence changes the decision.
 
 Give the reviewer the question, relevant rule or threshold and raw evidence.
-On Paseo use Reviewer for a proposal or Verifier for disputed results.
-Prefer a different model from the author when available. If independent
-review is unavailable, say so and keep any required review open. A second
-opinion cannot grant permission to act or to change project principles
-and goals.
+If independent review is unavailable, say so and keep any required review
+open. A second opinion cannot grant permission to act or to change project
+principles and goals.
 
 Only a concrete violation or missing decisive evidence blocks acceptance.
 Keep suggestions optional. After two unsuccessful fixes to the same blocker,

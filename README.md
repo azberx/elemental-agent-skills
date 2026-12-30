@@ -1,36 +1,31 @@
 # Elemental Agent Skills
 
-**Three skills for deciding what to build, testing the idea and checking the result.**
+**Three everyday skills and one explicit Paseo command.** This fork of
+[Elemental Agent Skills](https://github.com/frankchu91/elemental-agent-skills)
+keeps the original research workflow independent of the model and host.
 
-This fork of [Elemental Agent Skills](https://github.com/frankchu91/elemental-agent-skills)
-adds lightweight coordination inspired by Paseo. One agent handles routine work.
-Bring in another perspective at a consequential decision. The same three
-skills work without Paseo.
+## 中文速览
 
-<details>
-<summary>中文速览 · 什么时候需要第二个 Agent？</summary>
+在 Paseo 里用 Codex 时，点名 `$paseo-flow` 才启动本次编排。日常对话、小改和普通研究
+都不自动触发。下一项任务想继续用，再点一次。无需安装插件、修改项目指令或开启额外的后台服务。
 
-日常修复由当前 Agent 完成并自测。只有方案存在关键疑问时，才先用成本最低的实验验证。
-改动难以回退，就在动手前复核一次。验收数据相互矛盾，就在决定是否通过时复核。
-同一个问题已经解决，后续步骤无需重复评审。项目原有的强制检查仍然有效。
-
-例如优化照片备份时，先用下方命令取出隐私原则、备份目标和相关历史记录。
-可以让 Gemini 定位瓶颈，Codex 负责实现。把耗电量与备份速度一起交给验收方，
-避免只看速度就认定优化成功。
-
-```bash
-python3 tools/elemental.py brief examples/photo-backup-app P2 G2
+```text
+$paseo-flow 修复导入时的重复记录，补一条回归测试。
+$paseo-flow 分析启动耗时，同时评估缓存方案。只有能节省时间才并发。
 ```
 
-</details>
+在这个模式下，分析可以使用任意合适的模型。写代码固定使用 Codex 的
+`gpt-6.3-astra` 和 `ultra` 推理档。身份不符时复用合适的编码会话或按需交接。
+无法使用指定模型时说明原因，保留能继续做的只读分析。没有 Paseo 时照常使用前三项。
 
 | Skill | Question it answers | Artifact it maintains |
 |---|---|---|
 | [`/design-principles`](skills/design-principles/SKILL.md) | How do we decide when tradeoffs conflict? | `PRINCIPLES.md` |
 | [`/project-goals`](skills/project-goals/SKILL.md) | How do we know it's working — overall and per subsystem? | `GOALS.md` |
 | [`/empirical-research`](skills/empirical-research/SKILL.md) | Should we do this new thing? Prove it, cheaply. | `docs/research/*.md` verdicts |
+| [`$paseo-flow`](skills/paseo-flow/SKILL.md) | Who writes code for this task, and is a helper worthwhile? | One task only, no persistent policy |
 
-## The loop
+## The research loop
 
 ```
         ┌──────────────────┐
@@ -58,25 +53,31 @@ python3 tools/elemental.py brief examples/photo-backup-app P2 G2
   Start with the cheapest decisive check. Keep the reason for each decision
   so the next agent can tell what evidence would change it.
 
-## When to involve another agent
+## Manual Paseo coordination
 
-| Situation | What to do | Extra review |
-|---|---|---|
-| Known, reversible fix | Make the change and run the relevant check, even across several files. | None by default |
-| A claim could change the plan | Test it cheaply. Save the result in one research note. | Only if the decision still depends on disputed evidence |
-| Independent parts | Give each writer separate files and the same acceptance criteria. Check the combined result. | Parallelism alone adds no review |
-| Hard-to-reverse choice | Identify the specific failure a reviewer could catch before committing. | One focused review at that decision |
+Only an explicit `$paseo-flow` request activates this skill in Codex. Its
+[invocation policy](skills/paseo-flow/agents/openai.yaml) disables implicit
+activation. Other clients may interpret skill metadata differently. The
+skill also checks for an explicit request and a live Paseo session.
 
-For example, a typo in a restore dialog needs a direct check. Changing
-the backup format needs a compatibility decision before writing new files.
-Ask once whether older clients can still restore them. If the evidence
-settles that question, keep the regression test and skip repeat reviews.
+A matching writer handles small changes directly. If the caller is a
+different model, use one verified writer for the coding portion. The
+[helper](skills/paseo-flow/scripts/route.py) inspects the current session.
+It never ranks models, creates agents, edits files or enforces a sandbox.
+The instructions guide the coordinator. Ultra can delegate internally,
+so account for existing helpers before adding another one.
 
-**On Paseo**, the coordinating agent reads `list_profiles` before delegating.
-One possible setup uses Gemini for Planning and Codex for Execution. Choose
-Reviewer for a risky proposal **or** Verifier for conflicting results.
-The host supplies model IDs, permissions and required checks. These skills
-do not install a plugin, start agents or override host policies.
+| Work | Default |
+|---|---|
+| Single task, unknown cost, overlapping writes, unsettled contract or shared resources | Stay serial |
+| Two independent reads, or a read alongside a write | Consider one helper if each task needs at least 60 seconds and estimated savings reach 25% |
+| Two independent writers | Require at least 150 seconds each and 30% estimated savings |
+| Review | Only on request, at a hard-to-reverse decision or when evidence conflicts |
+
+Estimated savings are the shorter task's duration minus startup, context and
+integration overhead (at least 30 seconds), divided by serial time. These
+thresholds are initial estimates. Compare actual elapsed time, token use,
+first-pass integration and rework before tuning them. Keep required checks.
 
 **For a handoff**, include the scope, file ownership and expected evidence
 in the task message. This read-only command prints the selected rules and
@@ -94,34 +95,33 @@ You can paste the output into the task or link the existing spec. The
 command fails on missing or duplicate definitions. A related note is a
 lead to check against current conditions.
 
-## Install
+## Install and update
 
-Clone and copy the skills into your agent's skills directory:
+Use a local clone and Python 3.9+. Choose one install command per machine.
+Use `agents` for the user-level `~/.agents/skills` directory across projects.
+The other targets are `codex` and `claude`.
 
 ```bash
 git clone https://github.com/azberx/elemental-agent-skills.git
 cd elemental-agent-skills
 
-# Claude Code
-bash scripts/install.sh claude        # → ~/.claude/skills/
+# All four
+bash scripts/install.sh agents
 
-# Codex
-bash scripts/install.sh codex         # → ~/.codex/skills/
+# Or add just the explicit command to an existing setup
+bash scripts/install.sh agents --flow-only
 
-# Generic agentskills.io layout
-bash scripts/install.sh agents        # → ~/.agents/skills/
-
-# Or into a single project
-bash scripts/install.sh claude --project /path/to/your/project
+# Or install only the three ordinary skills in a single project
+bash scripts/install.sh agents --core-only --project /path/to/project
 ```
 
-The script also copies the checker into each skill, at
-`scripts/elemental.py`, so the agent can run it from wherever the skill
-lives.
-
-Or just point your agent at this repo and say:
-
-> Install the three skills from https://github.com/azberx/elemental-agent-skills by running its scripts/install.sh
+Update with `git pull --ff-only` and repeat the original install command.
+Append `--rollback` to restore the previous copies for the same selection.
+If only the original three have previous copies, use `--core-only --rollback`.
+The installer stages files before switching, retains one previous version
+beside the skills directory and leaves other skills alone. Only install
+into directories you manage. No automatic updates or project-wide rules.
+Start a fresh session to discover changes.
 
 ## Getting started in a project
 
@@ -133,7 +133,7 @@ Or just point your agent at this repo and say:
 3. `/empirical-research` — evaluate uncertain proposals against both files.
    Record each decision as adopt, adapt, reject or ask.
 
-## Why this isn't just three Markdown files
+## How the research checks work
 
 Advice in prose gets skipped under context pressure. So each skill is built
 the way working agent methodology actually gets used:
@@ -211,9 +211,8 @@ the agent may recall.
 
 To be explicit about the relationship: pstack is poteto's full stack
 (dozens of skills and playbooks); this repo is not a fork, port, or
-replacement of it, and contains none of its code. It implements only the
-three elemental skills from her post, as a minimal core you can drop into
-Claude Code or Codex. If you want the full methodology, use pstack; if you
+replacement of it, and contains none of its code. The three original skills remain the core. This fork adds a separate
+manual Paseo workflow. If you want the full methodology, use pstack; if you
 want the smallest loop that still checks itself, start here. Not affiliated
 with poteto.
 

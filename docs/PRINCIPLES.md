@@ -1,16 +1,16 @@
 # Design Principles — elemental-agent-skills
 
-This repo runs on its own three skills. These are our principles, in
+This repo uses its three core skills. These are our principles, in
 priority order. When two conflict, the earlier one wins.
 
-## P1 — Three skills, no fourth
+## P1 — Keep orchestration optional
 
-**Rule:** When a useful idea would become a fourth skill, we fold it into one
-of the three or drop it.
-**Because:** The entire claim is that three elemental skills are enough. A
-fourth skill refutes the product.
-**Example:** A proposed `/code-review` skill was rejected; review is
-empirical-research applied to a diff.
+**Rule:** When a workflow depends on a specific host, isolate it from the
+three portable skills and require explicit invocation.
+**Because:** People should be able to run an ordinary task without starting
+a second agent or imposing a provider on the whole project.
+**Example:** Only `$paseo-flow` requests a pinned code writer. A regular
+research note works with any model.
 
 ## P2 — Hard checks over soft advice
 
@@ -53,3 +53,4 @@ any observed need.
 - 2026-12-28 — Initial set, written the day the repo was created.
 - 2026-12-29 — Moved from the repo root to `docs/` (the root copy read as a
   template to new visitors) and given stable P<n> IDs. Rules unchanged.
+- 2026-12-30 — Owner approved a fourth, explicitly invoked Paseo skill. The core stays portable.
