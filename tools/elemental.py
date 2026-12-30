@@ -8,9 +8,10 @@ CLI enforces the parts an agent should not be trusted to remember:
   check [dir] [--strict] [--as-of DATE]
                           structural checks; exit 1 on errors
   research new "title"    create a research note prefilled from your files
+  brief DIR P2 G1 ...     print selected principles, goals and related note paths
   audit [dir]             one-screen summary of the loop's health
 
-No network. `check` and `audit` are read-only. `init` and `research new`
+No network. `check`, `brief` and `audit` are read-only. `init` and `research new`
 only create new files and never overwrite.
 """
 import argparse
@@ -46,7 +47,8 @@ FIELD = re.compile(
 )
 P_HEAD = re.compile(r"^(P\d+)\b")
 G_HEAD = re.compile(r"^(G\d+)\b")
-CITATION = re.compile(r"\b[PG]\d+\b")
+# IDs can touch Chinese prose (依据G1判断). Keep ASCII identifiers like PNG1 intact.
+CITATION = re.compile(r"\b[PG]\d+\b", re.ASCII)
 LONGFORM = re.compile(r"\b(principle|goal)\s+#?(\d+)\b", re.IGNORECASE)
 STALE_DAYS = 90
 
@@ -488,6 +490,44 @@ TODO the verdict and what happens next.
     return 0
 
 
+def cmd_brief(args):
+    """Keep the project's priority order. Never send an ambiguous partial brief."""
+    root = pathlib.Path(args.dir).resolve()
+    if not root.is_dir():
+        print(f"Not a directory: {root}", file=sys.stderr)
+        return 1
+
+    requested = set(args.ids)
+    selected = {}
+    p, text, level = load_principles(root)
+    g = find_file(root, "GOALS.md")
+    groups = [
+        (p, P_HEAD, principle_sections(text, level)),
+        (g, G_HEAD, goal_sections(read(g)) if g else []),
+    ]
+    for path, pattern, entries in groups:
+        for head, body, *_ in entries:
+            match = pattern.match(head)
+            if not match or match[1] not in requested:
+                continue
+            if match[1] in selected:
+                print(f"Duplicate ID: {match[1]} in {path.name}", file=sys.stderr)
+                return 1
+            selected[match[1]] = f"## {head}\n\n{body.strip()}"
+    missing = requested.difference(selected)
+    if missing:
+        print(f"Unknown or inactive ID(s): {', '.join(sorted(missing))}", file=sys.stderr)
+        return 1
+
+    parts = list(selected.values())
+    related = [f"- {note.relative_to(root)}" for note in research_notes(root)
+               if requested & citations(note.read_text(encoding="utf-8"))]
+    if related:
+        parts.append("## Related research\n\n" + "\n".join(related))
+    print("\n\n".join(parts))
+    return 0
+
+
 def cmd_audit(args):
     root = pathlib.Path(args.dir).resolve()
     skills = sorted((root / "skills").glob("*/SKILL.md")) if (root / "skills").is_dir() else []
@@ -519,6 +559,11 @@ def main():
     rp.add_argument("title")
     rp.add_argument("dir", nargs="?", default=".")
     rp.set_defaults(fn=cmd_research)
+
+    p = sub.add_parser("brief", help="print a read-only handoff for selected IDs")
+    p.add_argument("dir", help="project directory")
+    p.add_argument("ids", nargs="+", metavar="ID", help="principle or goal ID, e.g. P2 G1")
+    p.set_defaults(fn=cmd_brief)
 
     p = sub.add_parser("audit", help="one-screen loop health summary (read-only)")
     p.add_argument("dir", nargs="?", default=".")

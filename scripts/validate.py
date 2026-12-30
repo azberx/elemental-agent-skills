@@ -8,7 +8,13 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 errors = []
 
-for skill_md in sorted(root.glob("skills/*/SKILL.md")):
+skills = sorted(root.glob("skills/*/SKILL.md"))
+expected = {"design-principles", "project-goals", "empirical-research"}
+actual = {path.parent.name for path in skills}
+if actual != expected:
+    errors.append(f"Expected {sorted(expected)}, found {sorted(actual)}")
+
+for skill_md in skills:
     text = skill_md.read_text(encoding="utf-8")
     match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
     if not match:

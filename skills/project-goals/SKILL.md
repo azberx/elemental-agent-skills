@@ -9,8 +9,8 @@ Principles say how to decide. Goals say whether it worked. A goal without a
 measurement is a wish; a measurement without a baseline is a number looking
 for meaning.
 
-Every goal in this skill has four parts: **metric, baseline, target, and
-guardrail**. If any part is missing, the goal is not ready to judge work by.
+Every goal needs a **metric, baseline, target, guardrail and measurement
+method**. Use the same criteria from the first experiment through delivery.
 
 ## Where goals live
 
@@ -54,13 +54,18 @@ Use `templates/GOALS.md` as the starting shape.
 
 ## Using goals to judge work
 
-- Before starting a change, state which goal(s) it serves and how success
-  will be measured. If it serves none, say so — it may still be worth doing
-  (cleanup, exploration), but label it honestly.
-- After the change, report the metric before/after using the named method.
-  "Should be faster" is not a result.
-- If a change improves its target metric but breaks a guardrail, it is not
-  done; it is a tradeoff to escalate, judged against `design-principles`.
+- For routine fixes, run the relevant regression check. Reserve measurement
+  plans for changes that claim a measurable improvement.
+- Before implementing an improvement, agree on the goal ID, target, guardrail
+  limits, method and test budget. Put them in the existing task or spec.
+  Anyone taking over uses those same criteria.
+- Compare before and after on equivalent inputs. Keep the command, revision
+  and results together. Reuse valid evidence for an unchanged candidate.
+  For parallel work, check the integrated result against the original goal.
+- Check the actual numbers even if `elemental.py check` passes. A missed
+  guardrail blocks acceptance. A missing reading leaves the claim unverified.
+  For example, a 9 s median exceeds a 5 s limit even with a 99.95% restore
+  success rate. Report the gap without moving the threshold.
 - When goals conflict, the ordering in `GOALS.md` is the priority. Flag
   recurring conflicts for revision, same as principles.
 
@@ -102,7 +107,7 @@ It exits non-zero on structural errors. If the file is missing (the skill
 was copied by hand), say so in your reply and carry on; do not claim the
 check passed.
 
-## Checklist (copy into your task list)
+## Checklist when defining or measuring goals
 
 - [ ] Loaded GOALS.md (or confirmed it doesn't exist yet)
 - [ ] Stated which goal(s) this work serves, or labeled it honestly as serving none
@@ -114,7 +119,8 @@ check passed.
 
 ## Required output
 
-Report results as before/after numbers from the named method, guardrail
+For a measured change, report before/after numbers from the named method, guardrail
 included: "restore p95 8.1s → 3.4s (guardrail: success rate 99.2% → 99.3%)".
 "Should be faster" or a target metric with no guardrail reading is not a
 result and must not be presented as one. Name the goal by ID (`G2`).
+For a routine fix, the check and its outcome suffice.

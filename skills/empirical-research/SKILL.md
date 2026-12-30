@@ -1,27 +1,66 @@
 ---
 name: empirical-research
-description: Evaluate a new ask, idea, feature, or change empirically — against the project's design principles and goals, with the cheapest check that could prove it wrong — before committing to build it. Use when someone proposes something new, when choosing between approaches, when a claim ("X is faster/better/users want Y") is asserted without evidence, or before any expensive or irreversible change.
+description: Test a disputed claim or an uncertain proposal against project principles and goals before committing to it. Use for competing approaches, costly or irreversible decisions, and explicit evaluations. Skip routine implementation with a known fix.
 ---
 
 # Empirical Research
 
-This is the skill that closes the loop. `design-principles` says how we
-decide, `project-goals` says what success looks like, and this skill tests
-new asks against both — with evidence, not vibes.
-
-The core discipline: **find the cheapest check that could prove the idea
-wrong, and run that first.** Not the check most likely to confirm it. Not a
-full build. The smallest experiment whose failure would kill or reshape the
-idea.
+**Find the cheapest check that could prove the idea wrong and run it first.**
+If the fix is known and reversible, implement and check it directly, even
+across several files. Skip the research workflow unless asked to evaluate it.
 
 ## Inputs
 
 Before researching, load the project's `PRINCIPLES.md` and `GOALS.md`
 (see the `design-principles` and `project-goals` skills). If they don't
-exist, say so — research without them can still gather facts, but it cannot
-produce a verdict, only a summary. Offer to create them first.
+exist, report the missing input and any facts you can establish. Give a
+summary only. The verdict and note requirements below apply to research
+with both inputs. Ordinary work can continue without bootstrapping a project.
 
-## Procedure
+Check related decisions in `docs/research/` or `research/` first. Reuse a
+result when its assumptions, inputs and thresholds still hold. To gather
+just the relevant rules, metrics and prior decision paths for another agent,
+run `python3 scripts/elemental.py brief <project dir> P2 G1` from this
+installed skill, substituting the IDs that apply. Reading the files works too.
+
+## Match the work to the risk
+
+- **Small proposal.** One decisive check and a paragraph suffice.
+- **Uncertain outcome.** One agent can plan and run the cheapest test.
+  Record the decision once. An existing spec can link to that note.
+- **Independent parts.** When delegation is available and authorized, split
+  only work that benefits from parallelism. Give each writer exclusive paths,
+  the applicable P/G IDs, the check to run and the evidence to return. One
+  owner combines the results and records the verdict. Workers stay in scope
+  and return findings directly without starting another round of delegation.
+
+On Paseo, use `list_profiles` before delegating. Match the work to the
+configured profiles, e.g. Planning for read-only diagnosis and Execution
+for a spike. Pass the selected profile settings to `create_agent`. Keep
+the work local when one agent suffices. Follow project and host rules
+for required approvals and verification.
+
+## Review a decision only when it matters
+
+Default to self-checks. Request one focused, read-only second opinion when
+the user asks, **before** a hard-to-reverse commitment (e.g. changing a
+public data format), or **at acceptance** if conflicting evidence could
+change the verdict. Pick the point where the answer changes the next action.
+Use an existing host or human review when it answers the question. Reopen
+it only if new evidence changes the decision.
+
+Give the reviewer the question, relevant rule or threshold and raw evidence.
+On Paseo use Reviewer for a proposal or Verifier for disputed results.
+Prefer a different model from the author when available. If independent
+review is unavailable, say so and keep any required review open. A second
+opinion cannot grant permission to act or to change project principles
+and goals.
+
+Only a concrete violation or missing decisive evidence blocks acceptance.
+Keep suggestions optional. After two unsuccessful fixes to the same blocker,
+stop retrying and revisit the assumption with the evidence collected.
+
+## Research procedure
 
 ### 1. Restate the ask as a falsifiable claim
 
@@ -70,14 +109,17 @@ gets in.
 
 - Record the method exactly (command, dataset, commit, date) so anyone can
   reproduce the number.
-- Report guardrail metrics alongside the target metric, always.
+- For an experiment, report guardrail metrics alongside the target metric.
+- A broken guardrail rules out adoption. If a decisive measurement is
+  missing, report the gap and the next check. Keep the result provisional
+  until the evidence supports a verdict.
 - Separate observation from interpretation: "p95 went 210ms → 160ms on the
   fixture corpus" is observation; "users will feel it's faster" is a claim
   that needs its own check.
 
 ### 6. Verdict
 
-End every research pass with exactly one verdict. The note's `**Verdict:**`
+End a completed decision with exactly one verdict. The note's `**Verdict:**`
 line holds that one word and nothing that names a second verdict: "reject
 this, but adapt it to…" is an **adapt**.
 
@@ -99,23 +141,11 @@ Save a short research note (use `templates/research-note.md`, or
 with the project's principles and goals) where the project keeps them:
 its existing `research/` or `docs/research/` directory, or `docs/research/`
 if it has neither. Cite every principle and goal the verdict answers to by
-ID (`P2`, `G1`), using IDs that existed before the task started. Future
-agents and humans
-must be able to find why something was or wasn't built. A verdict that lives
-only in chat history will be re-litigated.
+ID (`P2`, `G1`), using IDs that existed before the task started. Keep the
+reason alongside the decision so a future agent can tell what would change it.
 
 If the research shows a principle or goal is wrong, propose the amendment
 with the evidence attached. Do not edit those files unilaterally.
-
-## Scaling effort to stakes
-
-- **Reversible and cheap** (copy change, flag-flip, small refactor): rungs
-  1–2 and a one-paragraph note. Don't bureaucratize.
-- **Expensive or hard to reverse** (schema migration, public API, pricing,
-  dependency adoption): full procedure, pre-registered thresholds, guardrails
-  measured, note reviewed by a human before building.
-- When unsure which bucket: ask what it costs to undo. That number sets the
-  research budget.
 
 ## Anti-patterns
 
@@ -141,21 +171,19 @@ It exits non-zero on structural errors. If the file is missing (the skill
 was copied by hand), say so in your reply and carry on; do not claim the
 check passed.
 
-## Checklist (copy into your task list)
+## Checklist for a completed research decision
 
 - [ ] Ask restated as a falsifiable claim (metric, amount, guardrail, principles)
 - [ ] Principles desk-check done; violations named
 - [ ] Goals desk-check done; baseline known or measuring it is step one
 - [ ] Cheapest falsifying check chosen; adopt/reject thresholds set in advance
-- [ ] Evidence recorded with reproducible method; guardrails reported
+- [ ] Evidence includes the deciding rule or reproducible results with guardrails
 - [ ] Exactly one verdict: adopt / adapt / reject / ask
 - [ ] Research note written, citing P<n>/G<n> IDs
 - [ ] Ran `scripts/elemental.py check`; no errors (or said the checker is missing)
 
 ## Required output
 
-The verdict comes first, then the evidence: "**Reject.** P2 forbids server
-access to contents, and profiling shows thumbnails are only 2.2s of the 8s
-problem anyway. Note: docs/research/2026-01-20-....md". A research summary
-with no verdict, or a verdict with no recorded evidence, has failed this
-skill — go back and finish it.
+Lead with the verdict and link the evidence. “**Reject.** P2 forbids server
+access to contents. Profiling attributes only 2.2 of 8 seconds to thumbnails.”
+For an incomplete evaluation, say what is still unknown.

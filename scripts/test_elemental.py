@@ -366,6 +366,48 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("both Chinese titles retained in distinct notes",
            sorted(headings) == sorted(f"# Research: {title}" for title in titles), headings)
 
+# A handoff should fit in one message and preserve the original decision context.
+example = ROOT / "examples" / "photo-backup-app"
+r = run("brief", str(example), "G2", "P2", "G2")
+expect("brief keeps priority, multiline fields and the related decision",
+       r.returncode == 0 and 0 <= r.stdout.find("## P2") < r.stdout.find("## G2")
+       and r.stdout.count("## G2") == 1 and "a client-side way" in r.stdout
+       and "Battery drain" in r.stdout and "backup_latency_24h" in r.stdout
+       and "research/2026-01-20-server-side-thumbnails.md" in r.stdout
+       and "## P1" not in r.stdout and "## G1" not in r.stdout, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = project(tmp, notes=[
+        NOTE.format(v="adapt", body="依据G1调整。"),
+        NOTE.format(v="reject", body="P1.\n- [ ] G1 — unused prefill"),
+        NOTE.format(v="adopt", body="The PNG1 fixture satisfies goal #1."),
+    ])
+    before = {p: p.read_bytes() for p in tmp.rglob("*") if p.is_file()}
+    r = run("brief", str(tmp), "G1")
+    expect("brief matches Chinese and long-form citations, skipping unchecked IDs",
+           r.returncode == 0 and "01-n.md" in r.stdout and "03-n.md" in r.stdout
+           and "02-n.md" not in r.stdout and "## P1" not in r.stdout, r.stdout)
+    expect("brief leaves project files untouched",
+           before == {p: p.read_bytes() for p in tmp.rglob("*") if p.is_file()})
+    r = run("check", str(tmp), *ASOF)
+    expect("Chinese references count and embedded ASCII IDs stay ignored",
+           r.returncode == 0 and "cites no" not in r.stdout, r.stdout)
+    (tmp / "docs/research/unknown.md").write_text(
+        NOTE.format(v="reject", body="符合 P1，但依据G444不能通过。"), encoding="utf-8")
+    r = run("check", str(tmp), *ASOF)
+    expect("unknown ID adjacent to Chinese text fails even beside a valid ID",
+           r.returncode == 1 and "G444" in r.stdout, r.stdout)
+    (tmp / "GOALS.md").write_text(GOALS_OK + "\n## Met goals\n\n### G2 — Done\n",
+                                  encoding="utf-8")
+    r = run("brief", str(tmp), "P1", "G2", "G444")
+    expect("retired and missing IDs fail without a partial brief",
+           r.returncode == 1 and not r.stdout and "G2" in r.stderr and "G444" in r.stderr,
+           r.stdout + r.stderr)
+    (tmp / "GOALS.md").write_text(GOALS_OK * 2, encoding="utf-8")
+    r = run("brief", str(tmp), "P1", "G1")
+    expect("ambiguous IDs fail without a partial brief",
+           r.returncode == 1 and not r.stdout and "G1" in r.stderr, r.stdout + r.stderr)
+
 print()
 if failures:
     print(f"{len(failures)} failure(s): {failures}")

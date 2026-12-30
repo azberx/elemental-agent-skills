@@ -1,12 +1,28 @@
 # Elemental Agent Skills
 
-**Three skills. One closed loop. That's the whole operating system.**
+**Three skills for deciding what to build, testing the idea and checking the result.**
 
+This fork of [Elemental Agent Skills](https://github.com/frankchu91/elemental-agent-skills)
+adds lightweight coordination inspired by Paseo. One agent handles routine work.
+Bring in another perspective at a consequential decision. The same three
+skills work without Paseo.
 
-Most agent setups accumulate dozens of skills: one per framework, one per
-workflow, one per tool. This repo takes the opposite bet — that a project
-needs exactly three *elemental* skills, and everything else is detail the
-agent can figure out once these three are in place:
+<details>
+<summary>中文速览 · 什么时候需要第二个 Agent？</summary>
+
+日常修复由当前 Agent 完成并自测。只有方案存在关键疑问时，才先用成本最低的实验验证。
+改动难以回退，就在动手前复核一次。验收数据相互矛盾，就在决定是否通过时复核。
+同一个问题已经解决，后续步骤无需重复评审。项目原有的强制检查仍然有效。
+
+例如优化照片备份时，先用下方命令取出隐私原则、备份目标和相关历史记录。
+可以让 Gemini 定位瓶颈，Codex 负责实现。把耗电量与备份速度一起交给验收方，
+避免只看速度就认定优化成功。
+
+```bash
+python3 tools/elemental.py brief examples/photo-backup-app P2 G2
+```
+
+</details>
 
 | Skill | Question it answers | Artifact it maintains |
 |---|---|---|
@@ -38,20 +54,52 @@ agent can figure out once these three are in place:
 - **Goals** make "done" and "better" measurable — by the agent itself, at
   2 a.m., without a human eyeballing it. Every target carries a guardrail so
   the metric can't be gamed.
-- **Empirical research** tests every new ask against the first two, starting
-  with the cheapest check that could kill it. Every pass ends in a written
-  verdict, so rejected ideas don't return next quarter without new evidence.
+- **Empirical research** tests uncertain proposals against the first two.
+  Start with the cheapest decisive check. Keep the reason for each decision
+  so the next agent can tell what evidence would change it.
 
-The human's job shrinks to the part only a human can do: setting and
-approving the principles and goals. Everything downstream — proposing,
-testing, judging — the agent can run autonomously inside that frame.
+## When to involve another agent
+
+| Situation | What to do | Extra review |
+|---|---|---|
+| Known, reversible fix | Make the change and run the relevant check, even across several files. | None by default |
+| A claim could change the plan | Test it cheaply. Save the result in one research note. | Only if the decision still depends on disputed evidence |
+| Independent parts | Give each writer separate files and the same acceptance criteria. Check the combined result. | Parallelism alone adds no review |
+| Hard-to-reverse choice | Identify the specific failure a reviewer could catch before committing. | One focused review at that decision |
+
+For example, a typo in a restore dialog needs a direct check. Changing
+the backup format needs a compatibility decision before writing new files.
+Ask once whether older clients can still restore them. If the evidence
+settles that question, keep the regression test and skip repeat reviews.
+
+**On Paseo**, the coordinating agent reads `list_profiles` before delegating.
+One possible setup uses Gemini for Planning and Codex for Execution. Choose
+Reviewer for a risky proposal **or** Verifier for conflicting results.
+The host supplies model IDs, permissions and required checks. These skills
+do not install a plugin, start agents or override host policies.
+
+**For a handoff**, include the scope, file ownership and expected evidence
+in the task message. This read-only command prints the selected rules and
+goals in project order, plus paths to related research.
+
+```bash
+python3 tools/elemental.py brief examples/photo-backup-app P2 G2
+```
+
+> Investigate metadata sync only. Keep photo contents on-device (P2).
+> Compare 24-hour backup coverage and daily battery drain against G2
+> using the same cohort. Return the query and both readings.
+
+You can paste the output into the task or link the existing spec. The
+command fails on missing or duplicate definitions. A related note is a
+lead to check against current conditions.
 
 ## Install
 
 Clone and copy the skills into your agent's skills directory:
 
 ```bash
-git clone https://github.com/frankchu91/elemental-agent-skills.git
+git clone https://github.com/azberx/elemental-agent-skills.git
 cd elemental-agent-skills
 
 # Claude Code
@@ -73,7 +121,7 @@ lives.
 
 Or just point your agent at this repo and say:
 
-> Install the three skills from https://github.com/frankchu91/elemental-agent-skills by running its scripts/install.sh
+> Install the three skills from https://github.com/azberx/elemental-agent-skills by running its scripts/install.sh
 
 ## Getting started in a project
 
@@ -82,27 +130,24 @@ Or just point your agent at this repo and say:
    `PRINCIPLES.md`.
 2. `/project-goals` — define 3–5 project goals with baselines measured, not
    imagined, plus subsystem goals that trace up to them → `GOALS.md`.
-3. `/empirical-research` — from now on, every new ask gets checked against
-   both files and ends in a written adopt / adapt / reject / ask verdict.
+3. `/empirical-research` — evaluate uncertain proposals against both files.
+   Record each decision as adopt, adapt, reject or ask.
 
 ## Why this isn't just three Markdown files
 
 Advice in prose gets skipped under context pressure. So each skill is built
 the way working agent methodology actually gets used:
 
-- **A checklist** the agent copies into its task list, so steps are tracked,
-  not remembered.
+- **A checklist** for each artifact. Use it when producing that artifact.
 - **A required output format.** Design-principles tasks must end by naming
   the principle that changed a decision. Project-goals tasks must report
-  before/after numbers with the guardrail. Empirical-research must end in
-  exactly one verdict — adopt, adapt, reject, or ask — with recorded
-  evidence. A summary with no verdict has failed the skill.
+  before/after numbers with the guardrail for measured changes. Each completed
+  research decision has one verdict with recorded evidence. If decisive
+  evidence is missing, identify the gap before declaring a result.
 - **Citations that get checked.** Every principle and goal carries a
   stable ID (`P1`, `G2`). Research verdicts cite the IDs they answer to,
-  and the checker rejects citations to IDs that aren't in the files, so a
-  principle named after the decision does not pass. Adding a new principle
-  to justify a verdict still shows up where it should: as a diff to
-  `PRINCIPLES.md` that a human has to approve.
+  and the checker rejects unknown IDs. Use the version history to verify
+  that the cited rules existed when the decision was made.
 - **A hard-check layer.** [`tools/elemental.py`](tools/elemental.py) is one
   standard-library-only Python file that enforces the structural rules
   prose can't:

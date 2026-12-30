@@ -1,6 +1,6 @@
 ---
 name: design-principles
-description: Establish, maintain, and apply a project's durable design principles — the small set of decision rules an agent uses to resolve tradeoffs without asking. Use when starting a project, when a decision keeps recurring, when two reasonable options conflict, or when the user says "what would we do here?" Also use before large refactors or architecture changes to check the change against the principles.
+description: Define project principles and apply them to recurring tradeoffs, architecture choices and competing approaches. Skip routine work with a settled approach and no new tradeoff.
 ---
 
 # Design Principles
@@ -64,8 +64,19 @@ When a task involves a tradeoff:
 4. If principles conflict with each other, say so explicitly, apply the
    higher-ranked one (order in the file = priority), and flag the tension for
    the human. Recurring conflicts mean a principle needs revising.
-5. If no principle covers the case, that is a gap: make the call, note it as
-   a candidate principle, and surface it at the end of the task.
+5. For an uncovered, reversible choice, make the call and flag the gap.
+   Take unresolved decisions about risk tolerance or product direction to
+   the owner. Give the alternatives and the consequence of each.
+
+## Carry the decision into the work
+
+If an existing rule settles the choice, apply it directly. If the choice
+depends on a disputed fact, test that fact with `empirical-research`.
+When someone else will implement the decision, add one line to the existing
+plan or task message with the ID, the choice and the boundary it sets.
+For example, “P2 keeps decoding on the device. Only encrypted thumbnails may
+leave it.” The implementer can choose the decoder within that boundary.
+Reopen the decision only if new evidence changes the tradeoff.
 
 ## Maintaining principles
 
@@ -113,7 +124,7 @@ It exits non-zero on structural errors. If the file is missing (the skill
 was copied by hand), say so in your reply and carry on; do not claim the
 check passed.
 
-## Checklist (copy into your task list)
+## Checklist when creating or revising principles
 
 - [ ] Loaded PRINCIPLES.md (or confirmed it doesn't exist yet)
 - [ ] Named the 1–3 principles that bear on this decision
